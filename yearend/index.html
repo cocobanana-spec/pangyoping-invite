@@ -1,0 +1,342 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>판교핑 송년회 순서</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<style>
+  /* 레이아웃: 한 번에 한 장. 각 장은 가운데 정렬 큰 글자, 아래에 진행 표시줄 */
+  :root {
+    --bg: #14101a;
+    --fg: #f7f3fb;
+    --muted: #a99bb8;
+    --dim: rgba(247, 243, 251, 0.28);
+    --accent: #ff2d87;
+    --accent-2: #6741d9;
+    --accent-soft: rgba(255, 45, 135, 0.16);
+    --line: rgba(255, 255, 255, 0.12);
+    --font: 'Noto Sans KR', 'Pretendard', 'Apple SD Gothic Neo', system-ui, sans-serif;
+    color-scheme: dark;
+  }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font);
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(60vmax 60vmax at 85% 15%, rgba(255, 45, 135, 0.22), transparent 70%),
+      radial-gradient(45vmax 45vmax at 10% 90%, rgba(103, 65, 217, 0.22), transparent 70%);
+    pointer-events: none;
+  }
+  .deck { position: relative; height: 100%; }
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    box-sizing: border-box;
+    padding-block: clamp(24px, 5vh, 64px);
+    padding-left: max(16px, env(safe-area-inset-left, 0px), 6vw);
+    padding-right: max(16px, env(safe-area-inset-right, 0px), 6vw);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.45s ease, visibility 0s linear 0.45s;
+  }
+  .slide.on {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.45s ease;
+  }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: clamp(13px, 1.3vw, 18px);
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .top .page { color: var(--muted); font-variant-numeric: tabular-nums; letter-spacing: 0.06em; }
+  .mid {
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    text-align: center;
+    min-width: 0;
+  }
+  .num {
+    font-size: clamp(18px, 2.4vw, 36px);
+    font-weight: 900;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    font-variant-numeric: tabular-nums;
+  }
+  .num::after {
+    content: "";
+    display: block;
+    width: 48px;
+    height: 4px;
+    margin: 0.6em auto 0;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  h1 {
+    margin: 0.3em 0 0;
+    font-size: clamp(56px, 11vw, 180px);
+    font-weight: 900;
+    line-height: 1.02;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+  .cover h1 { font-size: clamp(60px, 13vw, 220px); }
+  .lead {
+    margin: 0.9em 0 0;
+    font-size: clamp(18px, 2.2vw, 34px);
+    font-weight: 500;
+    color: var(--muted);
+    text-wrap: balance;
+  }
+  .lead b {
+    font-weight: 700;
+    color: var(--fg);
+    background: var(--accent-soft);
+    border-radius: 999px;
+    padding: 0.1em 0.7em;
+  }
+  .bottom {
+    display: flex;
+    justify-content: center;
+    gap: clamp(8px, 1.6vw, 24px);
+    flex-wrap: wrap;
+    font-size: clamp(12px, 1.3vw, 18px);
+    font-weight: 700;
+    color: var(--dim);
+    letter-spacing: 0.02em;
+  }
+  .bottom span { padding: 0.25em 0.2em; border-bottom: 2px solid transparent; white-space: nowrap; }
+  .bottom span.cur { color: var(--fg); border-color: var(--accent); }
+  .bottom span.done { color: var(--muted); }
+  .hint {
+    position: fixed;
+    right: max(16px, env(safe-area-inset-right, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    font-size: 12px;
+    color: var(--dim);
+    pointer-events: none;
+    transition: opacity 0.6s;
+  }
+  .hint.off { opacity: 0; }
+  .fs {
+    position: fixed;
+    left: max(16px, env(safe-area-inset-left, 0px));
+    bottom: max(12px, env(safe-area-inset-bottom, 0px));
+    font: inherit;
+    font-size: 12px;
+    color: var(--dim);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    cursor: pointer;
+  }
+  .fs:hover, .fs:focus-visible { color: var(--fg); outline: none; border-color: var(--muted); }
+  .ending .lead { color: var(--fg); font-weight: 700; }
+  /* One More Thing·영상 장은 진행 표시줄 없이 비워 둔다 */
+  .bare .bottom { visibility: hidden; }
+  .omt {
+    font-weight: 500;
+    letter-spacing: -0.01em;
+    font-size: clamp(44px, 8vw, 140px);
+  }
+  /* 세로 영상. 화면 높이의 78%로 맞추고 가로·세로 가운데 */
+  #clip {
+    display: block;
+    height: 78vh;
+    width: auto;
+    max-width: 100%;
+    border-radius: 16px;
+    background: #000;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
+  }
+  #video { grid-template-rows: auto 1fr auto; }
+  #video .mid { min-height: 0; align-items: center; }
+  @media (prefers-reduced-motion: reduce) {
+    .slide, .slide.on { transition: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="deck" id="deck">
+  <section class="slide cover" id="cover">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid">
+      <h1>판교핑<br><em>송년회</em></h1>
+      <p class="lead">2026년 한 해, 고생 많으셨습니다</p>
+    </div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s1" data-step="1">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">01</div><h1>인트로</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s2" data-step="2">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">02</div><h1>식사</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s3" data-step="3">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">03</div><h1>게임</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s4" data-step="4">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">04</div><h1>소감</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s5" data-step="5">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid">
+      <div class="num">05</div>
+      <h1>시상 +<br>내년 운영안내</h1>
+    </div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide bare" id="more">
+    <div class="top"><span></span><span class="page"></span></div>
+    <div class="mid"><h1 class="omt">One More Thing</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide bare" id="video">
+    <div class="top"><span></span><span class="page"></span></div>
+    <div class="mid">
+      <video id="clip" src="yearend.mp4" playsinline preload="auto"></video>
+    </div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide" id="s6" data-step="6">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">06</div><h1>기념촬영</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide ending" id="end">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid">
+      <h1>고맙습니다</h1>
+      <p class="lead">2027년에도 판교에서 <em style="font-style:normal;color:var(--accent)">핑</em>!</p>
+    </div>
+    <div class="bottom"></div>
+  </section>
+</div>
+
+<button class="fs" id="fs" type="button">전체화면</button>
+<div class="hint" id="hint">← → 또는 클릭으로 넘기기</div>
+
+<script>
+  (function () {
+    var steps = ['인트로', '식사', '게임', '소감', '시상 + 운영 안내', '기념촬영'];
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var ids = slides.map(function (s) { return s.id; });
+    var cur = 0;
+
+    // 각 장 아래 진행 표시줄과 쪽 번호를 채운다
+    slides.forEach(function (s, i) {
+      var step = Number(s.getAttribute('data-step') || 0);
+      var bar = s.querySelector('.bottom');
+      bar.innerHTML = steps.map(function (name, j) {
+        var cls = step === j + 1 ? 'cur' : (step > j + 1 || s.id === 'end') ? 'done' : '';
+        return '<span class="' + cls + '">' + (j + 1) + ' ' + name + '</span>';
+      }).join('');
+      s.querySelector('.page').textContent = (i + 1) + ' / ' + slides.length;
+    });
+
+    var clip = document.getElementById('clip');
+    function show(i, pushHash) {
+      cur = Math.max(0, Math.min(slides.length - 1, i));
+      slides.forEach(function (s, j) { s.classList.toggle('on', j === cur); });
+      // 영상 장에 들어오면 처음부터 재생, 나가면 멈춘다
+      if (ids[cur] === 'video') {
+        clip.currentTime = 0;
+        var p = clip.play();
+        if (p && p.catch) p.catch(function () { clip.controls = true; });
+      } else if (!clip.paused) {
+        clip.pause();
+      }
+      if (pushHash !== false && location.hash !== '#' + ids[cur]) {
+        try { history.replaceState(null, '', '#' + ids[cur]); } catch (e) { location.hash = ids[cur]; }
+      }
+    }
+    function fromHash() {
+      var i = ids.indexOf(location.hash.replace('#', ''));
+      show(i < 0 ? 0 : i, false);
+    }
+    window.addEventListener('hashchange', fromHash);
+    fromHash();
+
+    var hint = document.getElementById('hint');
+    function advance(d) { show(cur + d); hint.classList.add('off'); }
+
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown' || e.key === 'Enter') { e.preventDefault(); advance(1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp' || e.key === 'Backspace') { e.preventDefault(); advance(-1); }
+      else if (e.key === 'Home') show(0);
+      else if (e.key === 'End') show(slides.length - 1);
+    });
+
+    // 화면 오른쪽 2/3 클릭은 다음, 왼쪽 1/3 클릭은 이전
+    var deck = document.getElementById('deck');
+    deck.addEventListener('click', function (e) {
+      if (e.target === clip) return;
+      advance(e.clientX < window.innerWidth / 3 ? -1 : 1);
+    });
+    // 영상 자체를 클릭하면 멈춤/재생
+    clip.addEventListener('click', function () { if (clip.paused) clip.play(); else clip.pause(); });
+
+    var x0 = null;
+    deck.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+    deck.addEventListener('touchend', function (e) {
+      if (x0 === null) return;
+      var dx = e.changedTouches[0].clientX - x0;
+      x0 = null;
+      if (Math.abs(dx) > 40) { advance(dx < 0 ? 1 : -1); e.preventDefault(); }
+    });
+
+    var fs = document.getElementById('fs');
+    fs.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var el = document.documentElement;
+      if (document.fullscreenElement) { document.exitFullscreen && document.exitFullscreen(); return; }
+      var p = el.requestFullscreen ? el.requestFullscreen() : (el.webkitRequestFullscreen ? el.webkitRequestFullscreen() : null);
+      if (p && p.catch) p.catch(function () {});
+    });
+    document.addEventListener('fullscreenchange', function () {
+      fs.textContent = document.fullscreenElement ? '전체화면 끝' : '전체화면';
+    });
+    setTimeout(function () { hint.classList.add('off'); }, 6000);
+  })();
+</script>
+</body>
+</html>
