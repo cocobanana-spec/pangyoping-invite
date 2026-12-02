@@ -100,6 +100,8 @@
     text-wrap: balance;
   }
   h1 em { font-style: normal; color: var(--accent); }
+  /* 영문 두 줄이라 한글 제목보다 가로가 길어 조금 줄인다 */
+  .review { font-size: clamp(40px, 8.5vw, 150px); }
   .cover h1 { font-size: clamp(60px, 13vw, 220px); }
   .lead {
     margin: 0.9em 0 0;
@@ -209,7 +211,7 @@
 
   <section class="slide" id="s4" data-step="4">
     <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
-    <div class="mid"><div class="num">04</div><h1>소감</h1></div>
+    <div class="mid"><div class="num">04</div><h1 class="review">2026 RE:VIEW<br>2027 PRE:VIEW</h1></div>
     <div class="bottom"></div>
   </section>
 
@@ -257,7 +259,7 @@
 
 <script>
   (function () {
-    var steps = ['인트로', '식사', '게임', '소감', '시상 + 운영 안내', '기념촬영'];
+    var steps = ['인트로', '식사', '게임', 'RE:VIEW + PRE:VIEW', '시상 + 운영 안내', '기념촬영'];
     var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
     var ids = slides.map(function (s) { return s.id; });
     var cur = 0;
