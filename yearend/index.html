@@ -172,7 +172,7 @@
     background: #000;
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
   }
-  .clip.wide { height: auto; width: min(90vw, 78vh * 16 / 9); }
+  .clip.wide { height: auto; width: min(90vw, 78vh * 16 / 9); aspect-ratio: 16 / 9; } /* 영상을 받기 전에도 16:9 자리를 잡는다 */
   #video, #video2 { grid-template-rows: auto 1fr auto; }
   #video .mid, #video2 .mid { min-height: 0; align-items: center; }
   /* 시상 장. 상 이름이 길어도 한 줄에 들어가게 */
@@ -235,7 +235,7 @@
 
   <section class="slide award" id="award2" data-step="5">
     <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
-    <div class="mid"><div class="num">AWARD 02</div><h1>개근상</h1></div>
+    <div class="mid"><div class="num">AWARD 02</div><h1>참성실하상</h1><p class="lead">(개근상)</p></div>
     <div class="bottom"></div>
   </section>
 
