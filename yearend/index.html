@@ -162,8 +162,8 @@
     letter-spacing: -0.01em;
     font-size: clamp(44px, 8vw, 140px);
   }
-  /* 세로 영상. 화면 높이의 78%로 맞추고 가로·세로 가운데 */
-  #clip {
+  /* 영상. 세로 영상은 화면 높이의 78%, 가로 영상은 화면 안에 들어가는 최대 크기로 가로·세로 가운데 */
+  .clip {
     display: block;
     height: 78vh;
     width: auto;
@@ -172,8 +172,11 @@
     background: #000;
     box-shadow: 0 24px 80px rgba(0, 0, 0, 0.5);
   }
-  #video { grid-template-rows: auto 1fr auto; }
-  #video .mid { min-height: 0; align-items: center; }
+  .clip.wide { height: auto; width: min(90vw, 78vh * 16 / 9); }
+  #video, #video2 { grid-template-rows: auto 1fr auto; }
+  #video .mid, #video2 .mid { min-height: 0; align-items: center; }
+  /* 시상 장. 상 이름이 길어도 한 줄에 들어가게 */
+  .award h1 { white-space: nowrap; font-size: clamp(52px, 10vw, 170px); }
   @media (prefers-reduced-motion: reduce) {
     .slide, .slide.on { transition: none; }
   }
@@ -224,6 +227,32 @@
     <div class="bottom"></div>
   </section>
 
+  <section class="slide award" id="award1" data-step="5">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">AWARD 01</div><h1>장소고맙상</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide award" id="award2" data-step="5">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">AWARD 02</div><h1>개근상</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide award" id="award3" data-step="5">
+    <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
+    <div class="mid"><div class="num">AWARD 03</div><h1>임팩트상</h1></div>
+    <div class="bottom"></div>
+  </section>
+
+  <section class="slide bare" id="video2">
+    <div class="top"><span></span><span class="page"></span></div>
+    <div class="mid">
+      <video class="clip wide" src="yearend2.mp4" playsinline preload="auto"></video>
+    </div>
+    <div class="bottom"></div>
+  </section>
+
   <section class="slide bare" id="more">
     <div class="top"><span></span><span class="page"></span></div>
     <div class="mid"><h1 class="omt">One More Thing</h1></div>
@@ -233,7 +262,7 @@
   <section class="slide bare" id="video">
     <div class="top"><span></span><span class="page"></span></div>
     <div class="mid">
-      <video id="clip" src="yearend.mp4" playsinline preload="auto"></video>
+      <video class="clip" id="clip" src="yearend.mp4" playsinline preload="auto"></video>
     </div>
     <div class="bottom"></div>
   </section>
@@ -275,18 +304,20 @@
       s.querySelector('.page').textContent = (i + 1) + ' / ' + slides.length;
     });
 
-    var clip = document.getElementById('clip');
+    var clips = Array.prototype.slice.call(document.querySelectorAll('video.clip'));
     function show(i, pushHash) {
       cur = Math.max(0, Math.min(slides.length - 1, i));
       slides.forEach(function (s, j) { s.classList.toggle('on', j === cur); });
-      // 영상 장에 들어오면 처음부터 재생, 나가면 멈춘다
-      if (ids[cur] === 'video') {
-        clip.currentTime = 0;
-        var p = clip.play();
-        if (p && p.catch) p.catch(function () { clip.controls = true; });
-      } else if (!clip.paused) {
-        clip.pause();
-      }
+      // 영상 장에 들어오면 그 장 영상을 처음부터 재생, 다른 영상은 멈춘다
+      clips.forEach(function (clip) {
+        if (slides[cur].contains(clip)) {
+          clip.currentTime = 0;
+          var p = clip.play();
+          if (p && p.catch) p.catch(function () { clip.controls = true; });
+        } else if (!clip.paused) {
+          clip.pause();
+        }
+      });
       if (pushHash !== false && location.hash !== '#' + ids[cur]) {
         try { history.replaceState(null, '', '#' + ids[cur]); } catch (e) { location.hash = ids[cur]; }
       }
@@ -311,11 +342,13 @@
     // 화면 오른쪽 2/3 클릭은 다음, 왼쪽 1/3 클릭은 이전
     var deck = document.getElementById('deck');
     deck.addEventListener('click', function (e) {
-      if (e.target === clip) return;
+      if (clips.indexOf(e.target) >= 0) return;
       advance(e.clientX < window.innerWidth / 3 ? -1 : 1);
     });
     // 영상 자체를 클릭하면 멈춤/재생
-    clip.addEventListener('click', function () { if (clip.paused) clip.play(); else clip.pause(); });
+    clips.forEach(function (clip) {
+      clip.addEventListener('click', function () { if (clip.paused) clip.play(); else clip.pause(); });
+    });
 
     var x0 = null;
     deck.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
