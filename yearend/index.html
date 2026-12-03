@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>판교핑 송년회 순서</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Serif+KR:wght@900&display=swap">
 <style>
   /* 레이아웃: 한 번에 한 장. 각 장은 가운데 정렬 큰 글자, 아래에 진행 표시줄 */
   :root {
@@ -177,6 +177,24 @@
   #video .mid, #video2 .mid { min-height: 0; align-items: center; }
   /* 시상 장. 상 이름이 길어도 한 줄에 들어가게 */
   .award h1 { white-space: nowrap; font-size: clamp(52px, 10vw, 170px); }
+  /* 포토존 배경. 진행 표시줄·쪽 번호·버튼 없이 겨울밤 + 따뜻한 불빛만 */
+  .photo { background: radial-gradient(70vmax 45vmax at 50% 108%, rgba(255, 170, 90, 0.45), transparent 70%), linear-gradient(180deg, #170c12 0%, #2c1419 45%, #4a2119 100%); overflow: hidden; }
+  .photo .top, .photo .bottom { visibility: hidden; }
+  .photo .mid { position: relative; z-index: 2; }
+  .photo-on .fs, .photo-on .hint { opacity: 0; }
+  .bokeh { position: absolute; border-radius: 50%; filter: blur(40px); pointer-events: none; }
+  .lights { position: absolute; left: 0; right: 0; top: 0; width: 100%; height: auto; z-index: 1; overflow: visible; }
+  .lights .bulb { animation: twinkle 3.2s ease-in-out infinite; }
+  .lights .glow { filter: blur(6px); }
+  @keyframes twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .drift { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 16vh; z-index: 1; }
+  .flake { position: absolute; top: -4vh; border-radius: 50%; background: #fff6ea; pointer-events: none; z-index: 1; animation: fall linear infinite; animation-play-state: paused; }
+  .photo.on .flake, .photo.on .bulb { animation-play-state: running; }
+  @keyframes fall { 0% { transform: translate(0, 0); } 50% { transform: translate(2.5vw, 55vh); } 100% { transform: translate(-1vw, 112vh); } }
+  .photo .eyebrow { font-size: clamp(14px, 1.6vw, 24px); font-weight: 700; letter-spacing: 0.4em; color: #ffc98a; margin-right: -0.4em; }
+  .photo h1 { font-family: 'Noto Serif KR', serif; font-weight: 900; font-size: clamp(64px, 12vw, 200px); color: #fff4e2; text-shadow: 0 0 40px rgba(255, 170, 90, 0.55), 0 0 4px rgba(255, 220, 170, 0.6); margin-top: 0.25em; }
+  .photo .lead { color: #f3d9bd; font-weight: 500; }
+  @media (prefers-reduced-motion: reduce) { .flake, .lights .bulb { animation: none; } .flake { display: none; } }
   @media (prefers-reduced-motion: reduce) {
     .slide, .slide.on { transition: none; }
   }
@@ -285,6 +303,24 @@
     <div class="bottom"></div>
   </section>
 
+  <section class="slide bare photo" id="photo">
+    <div class="top"><span></span><span class="page"></span></div>
+    <div class="bokeh" style="width:34vmax;height:34vmax;left:-8vmax;top:30vh;background:rgba(255,150,80,.18)"></div>
+    <div class="bokeh" style="width:28vmax;height:28vmax;right:-6vmax;top:18vh;background:rgba(255,110,130,.14)"></div>
+    <div class="bokeh" style="width:22vmax;height:22vmax;left:40vw;bottom:-6vmax;background:rgba(255,200,120,.2)"></div>
+    <svg class="lights" viewBox="0 0 1000 200" aria-hidden="true"><path d="M -20 -4 Q 110 66 240 -4 Q 370 66 500 -4 Q 630 66 760 -4 Q 890 66 1020 -4" fill="none" stroke="rgba(255,230,200,.35)" stroke-width="1.2"/><g class="bulb" style="animation-delay:-0.00s"><circle class="glow" cx="-1" cy="12" r="9" fill="#ffd27a"/><circle cx="-1" cy="12" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-0.37s"><circle class="glow" cx="36" cy="27" r="9" fill="#ff9a5a"/><circle cx="36" cy="27" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.74s"><circle class="glow" cx="73" cy="35" r="9" fill="#ff7a8a"/><circle cx="73" cy="35" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-1.11s"><circle class="glow" cx="110" cy="38" r="9" fill="#fff0c4"/><circle cx="110" cy="38" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.48s"><circle class="glow" cx="147" cy="35" r="9" fill="#ffd27a"/><circle cx="147" cy="35" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-1.85s"><circle class="glow" cx="184" cy="27" r="9" fill="#ff9a5a"/><circle cx="184" cy="27" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-2.22s"><circle class="glow" cx="221" cy="12" r="9" fill="#ff7a8a"/><circle cx="221" cy="12" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-2.59s"><circle class="glow" cx="259" cy="12" r="9" fill="#fff0c4"/><circle cx="259" cy="12" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-2.96s"><circle class="glow" cx="296" cy="27" r="9" fill="#ffd27a"/><circle cx="296" cy="27" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-0.13s"><circle class="glow" cx="333" cy="35" r="9" fill="#ff9a5a"/><circle cx="333" cy="35" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.50s"><circle class="glow" cx="370" cy="38" r="9" fill="#ff7a8a"/><circle cx="370" cy="38" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-0.87s"><circle class="glow" cx="407" cy="35" r="9" fill="#fff0c4"/><circle cx="407" cy="35" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.24s"><circle class="glow" cx="444" cy="27" r="9" fill="#ffd27a"/><circle cx="444" cy="27" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-1.61s"><circle class="glow" cx="481" cy="12" r="9" fill="#ff9a5a"/><circle cx="481" cy="12" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-1.98s"><circle class="glow" cx="519" cy="12" r="9" fill="#ff7a8a"/><circle cx="519" cy="12" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-2.35s"><circle class="glow" cx="556" cy="27" r="9" fill="#fff0c4"/><circle cx="556" cy="27" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-2.72s"><circle class="glow" cx="593" cy="35" r="9" fill="#ffd27a"/><circle cx="593" cy="35" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-3.09s"><circle class="glow" cx="630" cy="38" r="9" fill="#ff9a5a"/><circle cx="630" cy="38" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.26s"><circle class="glow" cx="667" cy="35" r="9" fill="#ff7a8a"/><circle cx="667" cy="35" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-0.63s"><circle class="glow" cx="704" cy="27" r="9" fill="#fff0c4"/><circle cx="704" cy="27" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.00s"><circle class="glow" cx="741" cy="12" r="9" fill="#ffd27a"/><circle cx="741" cy="12" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-1.37s"><circle class="glow" cx="779" cy="12" r="9" fill="#ff9a5a"/><circle cx="779" cy="12" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-1.74s"><circle class="glow" cx="816" cy="27" r="9" fill="#ff7a8a"/><circle cx="816" cy="27" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-2.11s"><circle class="glow" cx="853" cy="35" r="9" fill="#fff0c4"/><circle cx="853" cy="35" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-2.48s"><circle class="glow" cx="890" cy="38" r="9" fill="#ffd27a"/><circle cx="890" cy="38" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-2.85s"><circle class="glow" cx="927" cy="35" r="9" fill="#ff9a5a"/><circle cx="927" cy="35" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.02s"><circle class="glow" cx="964" cy="27" r="9" fill="#ff7a8a"/><circle cx="964" cy="27" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-0.39s"><circle class="glow" cx="1001" cy="12" r="9" fill="#fff0c4"/><circle cx="1001" cy="12" r="4.2" fill="#fff0c4"/></g><path d="M -20 -10 Q 110 120 240 -10 Q 370 120 500 -10 Q 630 120 760 -10 Q 890 120 1020 -10" fill="none" stroke="rgba(255,230,200,.35)" stroke-width="1.2"/><g class="bulb" style="animation-delay:-1.30s"><circle class="glow" cx="4" cy="18" r="9" fill="#fff0c4"/><circle cx="4" cy="18" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.67s"><circle class="glow" cx="51" cy="49" r="9" fill="#ff7a8a"/><circle cx="51" cy="49" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-2.04s"><circle class="glow" cx="98" cy="61" r="9" fill="#ff9a5a"/><circle cx="98" cy="61" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-2.41s"><circle class="glow" cx="145" cy="57" r="9" fill="#ffd27a"/><circle cx="145" cy="57" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-2.78s"><circle class="glow" cx="193" cy="36" r="9" fill="#fff0c4"/><circle cx="193" cy="36" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-3.15s"><circle class="glow" cx="240" cy="-3" r="9" fill="#ff7a8a"/><circle cx="240" cy="-3" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-0.32s"><circle class="glow" cx="287" cy="36" r="9" fill="#ff9a5a"/><circle cx="287" cy="36" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.69s"><circle class="glow" cx="335" cy="57" r="9" fill="#ffd27a"/><circle cx="335" cy="57" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-1.06s"><circle class="glow" cx="382" cy="61" r="9" fill="#fff0c4"/><circle cx="382" cy="61" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.43s"><circle class="glow" cx="429" cy="49" r="9" fill="#ff7a8a"/><circle cx="429" cy="49" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-1.80s"><circle class="glow" cx="476" cy="18" r="9" fill="#ff9a5a"/><circle cx="476" cy="18" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-2.17s"><circle class="glow" cx="524" cy="18" r="9" fill="#ffd27a"/><circle cx="524" cy="18" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-2.54s"><circle class="glow" cx="571" cy="49" r="9" fill="#fff0c4"/><circle cx="571" cy="49" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-2.91s"><circle class="glow" cx="618" cy="61" r="9" fill="#ff7a8a"/><circle cx="618" cy="61" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-0.08s"><circle class="glow" cx="665" cy="57" r="9" fill="#ff9a5a"/><circle cx="665" cy="57" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-0.45s"><circle class="glow" cx="713" cy="36" r="9" fill="#ffd27a"/><circle cx="713" cy="36" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-0.82s"><circle class="glow" cx="760" cy="-3" r="9" fill="#fff0c4"/><circle cx="760" cy="-3" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-1.19s"><circle class="glow" cx="807" cy="36" r="9" fill="#ff7a8a"/><circle cx="807" cy="36" r="4.2" fill="#ff7a8a"/></g><g class="bulb" style="animation-delay:-1.56s"><circle class="glow" cx="855" cy="57" r="9" fill="#ff9a5a"/><circle cx="855" cy="57" r="4.2" fill="#ff9a5a"/></g><g class="bulb" style="animation-delay:-1.93s"><circle class="glow" cx="902" cy="61" r="9" fill="#ffd27a"/><circle cx="902" cy="61" r="4.2" fill="#ffd27a"/></g><g class="bulb" style="animation-delay:-2.30s"><circle class="glow" cx="949" cy="49" r="9" fill="#fff0c4"/><circle cx="949" cy="49" r="4.2" fill="#fff0c4"/></g><g class="bulb" style="animation-delay:-2.67s"><circle class="glow" cx="996" cy="18" r="9" fill="#ff7a8a"/><circle cx="996" cy="18" r="4.2" fill="#ff7a8a"/></g></svg>
+    <svg class="drift" viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+      <path d="M0 55 C 120 30, 260 70, 400 48 S 680 22, 820 46 S 960 60, 1000 40 L1000 100 L0 100 Z" fill="rgba(255,236,214,.10)"/>
+      <path d="M0 75 C 150 55, 300 88, 470 68 S 760 50, 1000 70 L1000 100 L0 100 Z" fill="rgba(255,236,214,.16)"/>
+    </svg>
+    <div class="mid">
+      <div class="eyebrow">PANGYO PING · 2026</div>
+      <h1>판교핑 송년회</h1>
+      <p class="lead">올 한 해, 함께여서 따뜻했습니다</p>
+    </div>
+    <div class="bottom"></div>
+  </section>
+
   <section class="slide ending" id="end">
     <div class="top"><span>Pangyo Ping · 2026</span><span class="page"></span></div>
     <div class="mid">
@@ -316,10 +352,21 @@
       s.querySelector('.page').textContent = (i + 1) + ' / ' + slides.length;
     });
 
+    // 포토존 눈송이. 크기·속도·위치를 흩어 둔다
+    var photo = document.getElementById('photo');
+    for (var k = 0; k < 90; k++) {
+      var f = document.createElement('i');
+      var sz = 2 + Math.random() * 6;
+      f.className = 'flake';
+      f.style.cssText = 'left:' + (Math.random() * 100) + 'vw;width:' + sz + 'px;height:' + sz + 'px;opacity:' + (0.35 + Math.random() * 0.55).toFixed(2) + ';filter:blur(' + (sz > 6 ? 1.5 : 0) + 'px);animation-duration:' + (9 + Math.random() * 12).toFixed(1) + 's;animation-delay:-' + (Math.random() * 20).toFixed(1) + 's';
+      photo.appendChild(f);
+    }
+
     var clips = Array.prototype.slice.call(document.querySelectorAll('video.clip'));
     function show(i, pushHash) {
       cur = Math.max(0, Math.min(slides.length - 1, i));
       slides.forEach(function (s, j) { s.classList.toggle('on', j === cur); });
+      document.body.classList.toggle('photo-on', ids[cur] === 'photo');
       // 영상 장에 들어오면 그 장 영상을 처음부터 재생, 다른 영상은 멈춘다
       clips.forEach(function (clip) {
         if (slides[cur].contains(clip)) {
