@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- 판교핑 운영 방식 공개 랜딩페이지. 앱과 같은 club_rules를 anon 키로 읽어 그리므로 운영진이 앱에서 고치면 자동 반영된다. 맨 아래 스토어 링크 -->
+<!-- 판교핑 운영 방식 공개 랜딩페이지. 앱과 같은 club_rules를 anon 키로 읽어 그리므로 운영진이 앱에서 고치면 자동 반영된다. 글에 "(2027년 변경)"처럼 붙이면 그 항목을 강조한다. 맨 아래 스토어 링크 -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -14,11 +14,11 @@
 <style>
 :root{
   --pink:#FF2D87;--pink-deep:#E0156F;--pink-soft:#FFE6F1;--bg:#FFF7FB;--card:#FFFFFF;
-  --text:#191F28;--sub:#6B7684;--line:#F0E6EB;--note:#FFF3D6;--note-text:#7A5A00;
+  --text:#191F28;--sub:#6B7684;--line:#F0E6EB;--note:#FFF3D6;--note-text:#7A5A00;--chg-bg:#FFF7DB;--chg-hl:#FFE47A;
 }
 @media (prefers-color-scheme:dark){:root{
   --pink:#FF4D9A;--pink-deep:#FF2D87;--pink-soft:#3A1B2A;--bg:#121214;--card:#1C1C20;
-  --text:#F2F4F6;--sub:#9CA3AF;--line:#2A2A30;--note:#2E2716;--note-text:#F2D58A;
+  --text:#F2F4F6;--sub:#9CA3AF;--line:#2A2A30;--note:#2E2716;--note-text:#F2D58A;--chg-bg:#2F2914;--chg-hl:#6B5815;
 }}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -49,6 +49,11 @@ ul{list-style:none;margin:0;padding:0}
 li{position:relative;padding:5px 0 5px 16px;font-size:15.5px}
 li::before{content:"";position:absolute;left:2px;top:15px;width:6px;height:6px;border-radius:50%;background:var(--pink)}
 li b{font-weight:700}
+li.changed{margin:4px -10px;padding:8px 10px 8px 26px;border-radius:12px;background:var(--chg-bg)}
+li.changed::before{left:12px;top:18px}
+mark.chg{background:linear-gradient(transparent 58%,var(--chg-hl) 58%);color:inherit;padding:0 1px}
+.nw{white-space:nowrap}
+.badge{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--pink);color:#fff;font-size:11px;font-weight:700;line-height:1.6;vertical-align:2px;white-space:nowrap}
 .ex{margin:6px 0 6px 16px;padding:10px 14px;border-left:3px solid var(--pink);background:var(--pink-soft);border-radius:0 12px 12px 0;font-size:14.5px;color:var(--text)}
 .ex span{display:block;font-size:11px;font-weight:700;color:var(--pink);letter-spacing:.08em;margin-bottom:2px}
 .note{margin-top:10px;padding:10px 14px;border-radius:12px;background:var(--note);color:var(--note-text);font-size:14px}
@@ -107,10 +112,33 @@ li b{font-weight:700}
   var URL = 'https://mniuxrjfivkgtfofzwcf.supabase.co';
   var KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uaXV4cmpmaXZrZ3Rmb2Z6d2NmIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTE1MTIzNDksImV4cCI6MjEwNzA4ODM0OX0.q08ri7qeRAVKDx0zWe6dZ0YCE_iDzbqQA2IYOTsB_bc';
   function esc(s) { return s.replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  // "(2027년 변경)" 표시. 줄 끝에 있으면 그 줄 전체, 중간에 있으면 바로 앞 구절(괄호 밖 쉼표·콜론 뒤부터)을 강조한다
+  var CHG = /\((\d{4})년 변경\)/;
+  var CHG_END = /\s*\((\d{4})년 변경\)\s*$/;
+  function badge(y) { return '<span class="badge">' + y + ' 변경</span>'; }
+  function inline(s) {
+    var out = '', rest = s, m;
+    while ((m = rest.match(CHG))) {
+      var before = rest.slice(0, m.index), start = 0, depth = 0;
+      for (var i = before.length - 1; i >= 0; i--) {
+        var c = before[i];
+        if (c === ')') depth++;
+        else if (c === '(') depth--;
+        else if (depth === 0 && (c === ',' || c === ':' || c === '：')) { start = i + 1; break; }
+      }
+      var lead = before.slice(0, start), phrase = before.slice(start), sp = phrase.match(/^\s*/)[0];
+      rest = rest.slice(m.index + m[0].length);
+      // 배지 뒤 쉼표는 배지와 붙여 줄바꿈 때 떨어지지 않게
+      var punct = rest.match(/^[,.]/) ? rest[0] : '';
+      rest = rest.slice(punct.length);
+      out += esc(lead) + esc(sp) + '<mark class="chg">' + esc(phrase.slice(sp.length)) + '</mark><span class="nw">' + badge(m[1]) + punct + '</span>';
+    }
+    return out + esc(rest);
+  }
   // "사용처: ..." 처럼 짧은 머리말이 있으면 굵게
   function keyed(s) {
-    var m = s.match(/^([^:：]{1,10})[:：]\s*(.+)$/);
-    return m ? '<b>' + esc(m[1]) + '</b> ' + esc(m[2]) : esc(s);
+    var m = s.match(/^([^:：(]{1,10})[:：]\s*(.+)$/);
+    return m ? '<b>' + esc(m[1]) + '</b> ' + inline(m[2]) : inline(s);
   }
   function render(body) {
     var sections = [], cur = null;
@@ -123,7 +151,10 @@ li b{font-weight:700}
       var close = function () { if (cur.open) { cur.html += '</ul>'; cur.open = false; } };
       if (t.indexOf('- ') === 0) {
         if (!cur.open) { cur.html += '<ul>'; cur.open = true; }
-        cur.html += '<li>' + keyed(t.slice(2)) + '</li>';
+        var item = t.slice(2), end = item.match(CHG_END);
+        cur.html += end
+          ? '<li class="changed">' + keyed(item.replace(CHG_END, '')) + badge(end[1]) + '</li>'
+          : '<li>' + keyed(item) + '</li>';
       } else if (/^예\)/.test(t)) {
         close();
         cur.html += '<div class="ex"><span>예시</span>' + esc(t.replace(/^예\)\s*/, '')) + '</div>';
@@ -132,7 +163,7 @@ li b{font-weight:700}
         cur.html += '<div class="note">' + esc(t) + '</div>';
       } else {
         close();
-        cur.html += '<p class="para">' + esc(t) + '</p>';
+        cur.html += '<p class="para">' + inline(t) + '</p>';
       }
     });
     var main = document.getElementById('rules'), toc = document.getElementById('toc');
