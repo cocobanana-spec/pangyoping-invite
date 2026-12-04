@@ -34,12 +34,13 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,-app
 .updated::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
 .bar{position:sticky;top:0;z-index:10;margin:0 -16px 16px;background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);transition:box-shadow .2s}
 .bar.stuck{box-shadow:0 1px 0 var(--line),0 6px 16px rgba(25,31,40,.06)}
-.toc{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;scroll-behavior:smooth}
+.toc{display:flex;gap:20px;overflow-x:auto;padding:0 20px;scrollbar-width:none;scroll-behavior:smooth}
 .toc::-webkit-scrollbar{display:none}
-.toc a{flex:none;padding:7px 12px;border-radius:999px;background:var(--card);color:var(--text);text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);transition:background .2s,color .2s,border-color .2s}
-.toc a.on{background:var(--pink);border-color:var(--pink);color:#fff}
-.toc a.done{color:var(--sub)}
-.progress{height:3px;background:var(--line)}
+.toc a{position:relative;flex:none;padding:14px 0 12px;color:var(--sub);text-decoration:none;font-size:14px;font-weight:600;white-space:nowrap;transition:color .2s}
+.toc a::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;border-radius:2px;background:var(--text);transform:scaleX(0);transition:transform .25s ease}
+.toc a.on{color:var(--text);font-weight:700}
+.toc a.on::after{transform:scaleX(1)}
+.progress{height:2px;background:var(--line)}
 .progress i{display:block;height:100%;width:0;background:var(--pink);border-radius:0 2px 2px 0;transition:width .12s linear}
 .sec{background:var(--card);border-radius:20px;padding:22px 20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(25,31,40,.04)}
 .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
@@ -70,7 +71,7 @@ mark.chg{background:linear-gradient(transparent 58%,var(--chg-hl) 58%);color:inh
 .store:active{transform:scale(.98)}
 .foot{margin-top:20px;text-align:center;color:var(--sub);font-size:12px}
 .hidden{display:none}
-@media (min-width:640px){.hero{margin:0 0 24px;border-radius:0 0 28px 28px;padding:72px 36px 44px}.hero h1{font-size:40px}.bar{margin:0 0 16px;border-radius:0 0 14px 14px}.toc{padding:10px 4px;flex-wrap:wrap}}
+@media (min-width:640px){.hero{margin:0 0 24px;border-radius:0 0 28px 28px;padding:72px 36px 44px}.hero h1{font-size:40px}.bar{margin:0 0 16px}.toc{padding:0 4px}}
 @media (prefers-reduced-motion:reduce){.toc{scroll-behavior:auto}.progress i{transition:none}}
 </style>
 </head>
@@ -198,7 +199,6 @@ mark.chg{background:linear-gradient(transparent 58%,var(--chg-hl) 58%);color:inh
       current = i;
       chips.forEach(function (c, j) {
         c.classList.toggle('on', j === i);
-        c.classList.toggle('done', j < i);
       });
       // 칩 줄 안에서 현재 칩이 가운데쯤 오게 가로로 옮긴다(페이지 세로 스크롤은 건드리지 않음)
       var c = chips[i];
