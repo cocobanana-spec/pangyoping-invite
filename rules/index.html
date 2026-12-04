@@ -32,10 +32,16 @@ body{margin:0;background:var(--bg);color:var(--text);font-family:Pretendard,-app
 .hero p{position:relative;margin:0;font-size:16px;opacity:.92}
 .updated{position:relative;display:inline-flex;align-items:center;gap:6px;margin-top:18px;padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.2);font-size:13px;font-weight:600}
 .updated::before{content:"";width:7px;height:7px;border-radius:50%;background:#fff}
-.toc{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 16px;padding:2px 16px 6px;scrollbar-width:none}
+.bar{position:sticky;top:0;z-index:10;margin:0 -16px 16px;background:var(--bg);background:color-mix(in srgb,var(--bg) 86%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);transition:box-shadow .2s}
+.bar.stuck{box-shadow:0 1px 0 var(--line),0 6px 16px rgba(25,31,40,.06)}
+.toc{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;scrollbar-width:none;scroll-behavior:smooth}
 .toc::-webkit-scrollbar{display:none}
-.toc a{flex:none;padding:7px 12px;border-radius:999px;background:var(--card);color:var(--text);text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line)}
-.sec{background:var(--card);border-radius:20px;padding:22px 20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(25,31,40,.04);scroll-margin-top:12px}
+.toc a{flex:none;padding:7px 12px;border-radius:999px;background:var(--card);color:var(--text);text-decoration:none;font-size:13px;font-weight:600;border:1px solid var(--line);transition:background .2s,color .2s,border-color .2s}
+.toc a.on{background:var(--pink);border-color:var(--pink);color:#fff}
+.toc a.done{color:var(--sub)}
+.progress{height:3px;background:var(--line)}
+.progress i{display:block;height:100%;width:0;background:var(--pink);border-radius:0 2px 2px 0;transition:width .12s linear}
+.sec{background:var(--card);border-radius:20px;padding:22px 20px;margin-bottom:12px;box-shadow:0 1px 3px rgba(25,31,40,.04)}
 .sec-head{display:flex;align-items:baseline;gap:10px;margin-bottom:12px}
 .num{font-size:13px;font-weight:800;color:var(--pink);font-variant-numeric:tabular-nums}
 .sec h2{margin:0;font-size:19px;font-weight:700;letter-spacing:-.01em}
@@ -59,7 +65,8 @@ li b{font-weight:700}
 .store:active{transform:scale(.98)}
 .foot{margin-top:20px;text-align:center;color:var(--sub);font-size:12px}
 .hidden{display:none}
-@media (min-width:640px){.hero{margin:0 0 24px;border-radius:0 0 28px 28px;padding:72px 36px 44px}.hero h1{font-size:40px}.toc{margin:0 0 16px;padding:2px 0 6px;flex-wrap:wrap}}
+@media (min-width:640px){.hero{margin:0 0 24px;border-radius:0 0 28px 28px;padding:72px 36px 44px}.hero h1{font-size:40px}.bar{margin:0 0 16px;border-radius:0 0 14px 14px}.toc{padding:10px 4px;flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){.toc{scroll-behavior:auto}.progress i{transition:none}}
 </style>
 </head>
 <body>
@@ -71,7 +78,10 @@ li b{font-weight:700}
     <div class="updated hidden" id="updated"></div>
   </header>
 
-  <nav class="toc hidden" id="toc" aria-label="목차"></nav>
+  <div class="bar hidden" id="bar">
+    <nav class="toc" id="toc" aria-label="목차"></nav>
+    <div class="progress" role="progressbar" aria-label="읽은 정도" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progress"><i id="progress-fill"></i></div>
+  </div>
   <div class="state" id="loading">운영 방식을 불러오고 있습니다.</div>
   <div class="state hidden" id="error">운영 방식을 불러오지 못했습니다. 잠시 후 새로고침해 주세요.</div>
   <main id="rules"></main>
@@ -134,7 +144,95 @@ li b{font-weight:700}
       main.insertAdjacentHTML('beforeend', '<section class="sec" id="' + id + '">' + head + s.html + '</section>');
       if (s.title) toc.insertAdjacentHTML('beforeend', '<a href="#' + id + '">' + esc(s.title) + '</a>');
     });
-    if (toc.children.length > 1) toc.classList.remove('hidden');
+    if (toc.children.length > 1) {
+      document.getElementById('bar').classList.remove('hidden');
+      follow(main, toc);
+    }
+  }
+
+  // 목차 바: 지금 읽는 섹션 칩 강조, 지난 섹션은 흐리게, 아래 막대에 읽은 비율. 칩을 누르면 부드럽게 이동
+  function follow(main, toc) {
+    var bar = document.getElementById('bar');
+    var fill = document.getElementById('progress-fill');
+    var prog = document.getElementById('progress');
+    var secs = Array.prototype.slice.call(main.querySelectorAll('.sec'));
+    var chips = Array.prototype.slice.call(toc.querySelectorAll('a'));
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var current = -1, ticking = false, jumping = false;
+
+    function offset() { return bar.getBoundingClientRect().height + 8; }
+
+    function setActive(i) {
+      if (i === current) return;
+      current = i;
+      chips.forEach(function (c, j) {
+        c.classList.toggle('on', j === i);
+        c.classList.toggle('done', j < i);
+      });
+      // 칩 줄 안에서 현재 칩이 가운데쯤 오게 가로로 옮긴다(페이지 세로 스크롤은 건드리지 않음)
+      var c = chips[i];
+      if (c && toc.scrollWidth > toc.clientWidth) {
+        toc.scrollLeft = c.offsetLeft - (toc.clientWidth - c.offsetWidth) / 2;
+      }
+    }
+
+    function update() {
+      ticking = false;
+      var y = window.scrollY, line = offset() + 24;
+      bar.classList.toggle('stuck', bar.getBoundingClientRect().top <= 0 && y > 0);
+      // 읽은 비율: 첫 섹션 시작부터 마지막 섹션 끝이 화면 아래에 닿을 때까지
+      var first = secs[0].getBoundingClientRect().top + y - offset();
+      var lastEnd = secs[secs.length - 1].getBoundingClientRect().bottom + y - window.innerHeight;
+      var pct = lastEnd <= first ? 100 : Math.max(0, Math.min(100, ((y - first) / (lastEnd - first)) * 100));
+      fill.style.width = pct + '%';
+      prog.setAttribute('aria-valuenow', String(Math.round(pct)));
+      if (jumping) return;
+      var idx = 0;
+      secs.forEach(function (s, j) { if (s.getBoundingClientRect().top <= line) idx = j; });
+      if (pct >= 99.5) idx = secs.length - 1;
+      setActive(idx);
+    }
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+    window.addEventListener('resize', update);
+
+    // 부드러운 이동. 브라우저마다 다른 smooth 대신 직접 감속 곡선으로 움직인다
+    function ease(t) { return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2; }
+    var anim = 0;
+    function scrollToY(target) {
+      var start = window.scrollY, dist = target - start;
+      if (reduce || Math.abs(dist) < 2) { window.scrollTo(0, target); jumping = false; update(); return; }
+      var dur = Math.min(900, Math.max(380, Math.abs(dist) * 0.45)), t0 = null, my = ++anim;
+      function step(ts) {
+        if (my !== anim) return;
+        if (t0 === null) t0 = ts;
+        var p = Math.min(1, (ts - t0) / dur);
+        window.scrollTo(0, start + dist * ease(p));
+        if (p < 1) requestAnimationFrame(step);
+        else { jumping = false; update(); }
+      }
+      requestAnimationFrame(step);
+    }
+    // 사용자가 손가락·휠로 직접 움직이면 진행 중인 이동을 멈춘다
+    ['wheel', 'touchstart'].forEach(function (ev) {
+      window.addEventListener(ev, function () { if (jumping) { anim++; jumping = false; update(); } }, { passive: true });
+    });
+
+    chips.forEach(function (c, i) {
+      c.addEventListener('click', function (e) {
+        e.preventDefault();
+        var target = secs[i].getBoundingClientRect().top + window.scrollY - offset();
+        var max = document.documentElement.scrollHeight - window.innerHeight;
+        jumping = true;
+        setActive(i);
+        scrollToY(Math.max(0, Math.min(max, target)));
+        try { history.replaceState(null, '', '#' + secs[i].id); } catch (err) {}
+      });
+    });
+
+    // 주소에 #r3 처럼 섹션이 있으면 그 위치로
+    var hashIdx = secs.findIndex(function (s) { return '#' + s.id === location.hash; });
+    if (hashIdx > 0) window.scrollTo(0, secs[hashIdx].getBoundingClientRect().top + window.scrollY - offset());
+    update();
   }
   function fmt(iso) {
     // 한국 시간 기준 날짜
