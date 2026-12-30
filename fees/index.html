@@ -73,6 +73,9 @@ tr:hover .del{visibility:visible}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1F2937;color:#fff;padding:10px 16px;border-radius:12px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.on{opacity:1}
 #status{font-size:12.5px;color:var(--sub)}
+.live{font-size:12px;font-weight:700;color:var(--sub)}.live::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#9CA3AF;margin-right:5px;vertical-align:1px}
+.live.on{color:var(--green)}.live.on::before{background:var(--green)}
+.btn:disabled{opacity:.4;cursor:default}
 @media (max-width:760px){.summary{grid-template-columns:repeat(2,1fr)}header{flex-wrap:wrap;padding:12px 16px}main{padding:16px}}
 </style>
 </head>
@@ -96,7 +99,7 @@ tr:hover .del{visibility:visible}
   <header>
     <div class="brand"><b>판교핑</b> 회비 관리</div>
     <div id="cohorts" class="cohorts"></div>
-    <div class="who"><span id="status"></span><span id="me"></span><button id="logout" class="link">로그아웃</button></div>
+    <div class="who"><span id="live" class="live" title="다른 운영진이 고친 내용이 자동으로 보여요">연결 중</span><span id="status"></span><button id="undo" class="btn" disabled title="⌘Z / Ctrl+Z">되돌리기</button><span id="me"></span><button id="logout" class="link">로그아웃</button></div>
   </header>
   <main>
     <div class="tabs">
@@ -106,7 +109,7 @@ tr:hover .del{visibility:visible}
     <section id="ledgerView">
       <div id="summary" class="summary"></div>
       <div class="toolbar">
-        <div class="hint">셀을 누르고 바로 입력 · Enter 아래로 · Tab 오른쪽 · Esc 취소 · 구글시트에서 복사한 줄을 날짜 칸에 붙여 넣기 · 금액은 지출이면 앞에 -</div>
+        <div class="hint">셀을 누르고 바로 입력 · Enter 아래로 · Tab 오른쪽 · Esc 취소 · ⌘Z 되돌리기 · 구글시트에서 복사한 줄을 날짜 칸에 붙여 넣기 · 금액은 지출이면 앞에 -</div>
         <button id="reload" class="btn">새로고침</button>
         <button id="export" class="btn">엑셀로 내려받기</button>
       </div>
@@ -144,6 +147,9 @@ const COLS = [
   { key: 'recorder', label: '기록', width: 90, ro: true },
 ];
 
+// 되돌리기 때 줄을 그대로 되살리려고 장부의 모든 열을 읽는다
+const TX_COLS = 'id, cohort_id, kind, category, amount, occurred_on, memo, member_id, recorded_by, meeting_id, presenter_slot_id, created_at';
+const rawTx = (x) => Object.fromEntries(TX_COLS.split(', ').map((k) => [k, x[k] ?? null]));
 const $ = (id) => document.getElementById(id);
 const won = (n) => (n < 0 ? '-' : '') + Math.abs(n).toLocaleString('ko-KR');
 const todayKst = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -269,7 +275,34 @@ async function boot(uid) {
   const thisYear = Number(todayKst().slice(0, 4));
   state.cohortId = (state.cohorts.find((c) => c.year === thisYear) ?? state.cohorts.at(-1))?.id ?? null;
   renderCohorts();
+  subscribeLive();
   await loadAll();
+}
+
+// ---------- 실시간 반영 ----------
+// 누가 웹이나 앱에서 장부·납부를 바꾸면 잠깐 모았다가 다시 불러온다. 입력 중이면 입력이 끝난 뒤에 불러온다
+let liveChannel = null, liveTimer = null, liveWaiting = false;
+function subscribeLive() {
+  if (liveChannel) sb.removeChannel(liveChannel);
+  const onChange = (payload) => {
+    const cid = payload.new?.cohort_id ?? payload.old?.cohort_id;
+    if (cid && cid !== state.cohortId) return;
+    clearTimeout(liveTimer);
+    liveTimer = setTimeout(reloadWhenIdle, 400);
+  };
+  liveChannel = sb.channel('fees-live')
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'fee_transaction' }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'cohort_member' }, onChange)
+    .subscribe((status) => {
+      const on = status === 'SUBSCRIBED';
+      $('live').classList.toggle('on', on);
+      $('live').textContent = on ? '실시간' : '연결 중';
+    });
+}
+function reloadWhenIdle() {
+  if (state.editing || picker) { liveWaiting = true; return; }
+  liveWaiting = false;
+  loadAll();
 }
 
 // ---------- 데이터 ----------
@@ -282,7 +315,7 @@ async function loadAll() {
   setStatus('불러오는 중…');
   const [t, m, p] = await Promise.all([
     sb.from('fee_transaction')
-      .select('id, kind, category, amount, occurred_on, memo, member_id, presenter_slot_id, created_at, recorder:member!recorded_by(name)')
+      .select(TX_COLS + ', recorder:member!recorded_by(name)')
       .eq('cohort_id', cohortId)
       .order('occurred_on').order('created_at'),
     sb.from('member').select('id, name, company').eq('status', 'active').order('name'),
@@ -291,7 +324,9 @@ async function loadAll() {
   if (seq !== loadSeq) return;
   const err = t.error ?? m.error ?? p.error;
   if (err) { setStatus(''); toast('불러오지 못했어요. ' + err.message); return; }
+  const selId = state.tx[state.sel.r]?.id;
   state.tx = t.data;
+  if (selId) { const i = state.tx.findIndex((x) => x.id === selId); state.sel.r = i >= 0 ? i : Math.min(state.sel.r, state.tx.length); }
   state.members = m.data;
   state.paid = p.data;
   setStatus('');
@@ -320,6 +355,44 @@ async function run(label, fn) {
     return false;
   }
 }
+
+// ---------- 되돌리기 ----------
+// 이 화면에서 내가 한 작업마다 바뀌기 전 모습을 쌓는다. tx: 장부 줄(row가 null이면 원래 없던 줄), cm: 납부 표시(row가 null이면 원래 없던 기수 소속)
+const undoStack = [];
+function pushUndo(label, tx = [], cm = []) {
+  undoStack.push({ label, cohortId: state.cohortId, tx, cm });
+  if (undoStack.length > 100) undoStack.shift();
+  $('undo').disabled = false;
+}
+async function undo() {
+  const u = undoStack.pop();
+  $('undo').disabled = undoStack.length === 0;
+  if (!u) { toast('되돌릴 작업이 없어요.'); return; }
+  const ok = await run('되돌리기', async () => {
+    for (const t of u.tx) {
+      const res = t.row ? await sb.from('fee_transaction').upsert(t.row) : await sb.from('fee_transaction').delete().eq('id', t.id);
+      if (res.error) return res;
+    }
+    for (const c of u.cm) {
+      const res = c.row
+        ? await sb.from('cohort_member').upsert({ cohort_id: u.cohortId, member_id: c.member_id, ...c.row })
+        : await sb.from('cohort_member').delete().eq('cohort_id', u.cohortId).eq('member_id', c.member_id);
+      if (res.error) return res;
+    }
+  });
+  if (ok) toast(`되돌렸어요: ${u.label}`);
+}
+$('undo').addEventListener('click', undo);
+document.addEventListener('keydown', (e) => {
+  if (!(e.metaKey || e.ctrlKey) || e.key.toLowerCase() !== 'z' || e.shiftKey) return;
+  if (!state.me || state.editing || picker) return;
+  e.preventDefault();
+  undo();
+});
+const paidRow = (memberId) => {
+  const p = state.paid.find((x) => x.member_id === memberId);
+  return p ? { fee_paid: p.fee_paid, fee_paid_at: p.fee_paid_at } : null;
+};
 
 // ---------- 화면 ----------
 function renderCohorts() {
@@ -437,6 +510,7 @@ function stopEdit() {
   editor.classList.remove('on');
   editor.value = '';
   placeEditor();
+  if (liveWaiting) setTimeout(reloadWhenIdle, 0);
 }
 async function commitEdit(move) {
   if (!state.editing) return;
@@ -456,7 +530,7 @@ function openPicker() {
   picker.style.left = td.offsetLeft + 'px';
   picker.style.top = td.offsetTop + 'px';
   picker.style.width = Math.max(td.offsetWidth, 110) + 'px';
-  const close = () => { const p = picker; picker = null; p?.remove(); editor.focus({ preventScroll: true }); };
+  const close = () => { const p = picker; picker = null; p?.remove(); editor.focus({ preventScroll: true }); if (liveWaiting) setTimeout(reloadWhenIdle, 0); };
   picker.addEventListener('change', async () => { const v = picker.value; close(); await setCell(state.sel.r, 'category', CATEGORY[v]); });
   picker.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); close(); } });
   picker.addEventListener('blur', () => setTimeout(close, 0));
@@ -551,7 +625,12 @@ async function setCell(r, key, raw) {
     Object.assign(state.draft, patch);
     if (state.draft.amount == null) { render(); setStatus('금액을 넣으면 저장돼요'); return; }
     const payload = insertPayload(state.draft);
-    if (await run('추가', () => sb.from('fee_transaction').insert(payload))) {
+    const ok = await run('추가', async () => {
+      const res = await sb.from('fee_transaction').insert(payload).select('id').single();
+      if (!res.error) pushUndo('줄 추가', [{ id: res.data.id, row: null }]);
+      return res;
+    });
+    if (ok) {
       state.draft = emptyDraft();
       render();
       select(state.tx.length, state.sel.c);
@@ -563,7 +642,12 @@ async function setCell(r, key, raw) {
   if (!patch) return;
   if (key === 'amount' && patch.amount === row.amount && patch.kind === row.kind) return;
   const id = row.id;
-  const ok = await run('저장', () => sb.from('fee_transaction').update(patch).eq('id', id));
+  const before = rawTx(row);
+  const ok = await run('저장', async () => {
+    const res = await sb.from('fee_transaction').update(patch).eq('id', id);
+    if (!res.error) pushUndo(`${COLS.find((c) => c.key === key)?.label ?? ''} 수정`, [{ id, row: before }]);
+    return res;
+  });
   if (ok) {
     // 날짜를 바꾸면 줄 순서가 바뀌니 그 줄을 따라간다
     const nr = state.tx.findIndex((x) => x.id === id);
@@ -575,9 +659,13 @@ async function deleteRow(row) {
   if (row.member_id) extra = '\n\n납부 체크로 생긴 회비 줄이에요. 지우면 그 멤버의 납부 체크도 풀려요.';
   if (row.presenter_slot_id) extra = '\n\n발제비 지급 기록이에요. 지우면 앱에서 다시 "지급 대기"로 보여요.';
   if (!confirm(`이 줄을 지울까요?\n${row.occurred_on} · ${row.memo ?? ''} · ${cellText(row, 'amount')}원${extra}`)) return;
+  const before = rawTx(row);
+  const cmBefore = row.member_id ? [{ member_id: row.member_id, row: paidRow(row.member_id) }] : [];
   await run('삭제', async () => {
     const res = await sb.from('fee_transaction').delete().eq('id', row.id);
-    if (res.error || !row.member_id) return res;
+    if (res.error) return res;
+    pushUndo('줄 삭제', [{ id: row.id, row: before }], cmBefore);
+    if (!row.member_id) return res;
     return sb.from('cohort_member').update({ fee_paid: false, fee_paid_at: null }).eq('cohort_id', state.cohortId).eq('member_id', row.member_id);
   });
 }
@@ -624,9 +712,24 @@ editor.addEventListener('paste', async (e) => {
   if (!updates.length && !inserts.length) { toast('붙여 넣을 수 있는 줄이 없어요. 날짜와 금액을 확인해 주세요.'); return; }
   const parts = [inserts.length && `새 줄 ${inserts.length}개`, updates.length && `고치는 줄 ${updates.length}개`].filter(Boolean).join(', ');
   if ((inserts.length + updates.length > 1 || bad.length) && !confirm(`붙여 넣을까요? (${parts})${bad.length ? `\n읽지 못한 줄 ${bad.length}개는 건너뜁니다.` : ''}`)) return;
+  const byId = new Map(state.tx.map((x) => [x.id, x]));
+  const undoTx = [];
   await run('붙여넣기', async () => {
-    for (const u of updates) { const res = await sb.from('fee_transaction').update(u.patch).eq('id', u.id); if (res.error) return res; }
-    if (inserts.length) return sb.from('fee_transaction').insert(inserts);
+    try {
+      for (const u of updates) {
+        const res = await sb.from('fee_transaction').update(u.patch).eq('id', u.id);
+        if (res.error) return res;
+        undoTx.push({ id: u.id, row: rawTx(byId.get(u.id)) });
+      }
+      if (inserts.length) {
+        const res = await sb.from('fee_transaction').insert(inserts).select('id');
+        if (res.error) return res;
+        res.data.forEach((x) => undoTx.push({ id: x.id, row: null }));
+      }
+    } finally {
+      // 중간에 실패해도 이미 반영된 만큼은 되돌릴 수 있게 남긴다
+      if (undoTx.length) pushUndo('붙여넣기', undoTx);
+    }
   });
   toast(`${parts} 반영했어요.`);
 });
@@ -666,13 +769,23 @@ function renderMembers() {
 async function togglePaid(m, paid, hasBulk) {
   const c = cohort();
   const today = todayKst();
+  const cmBefore = [{ member_id: m.id, row: paidRow(m.id) }];
+  const feeRows = state.tx.filter((x) => x.member_id === m.id && x.category === 'fee').map((x) => ({ id: x.id, row: rawTx(x) }));
+  const label = `${m.name} 납부 ${paid ? '체크' : '해제'}`;
   await run('납부 표시', async () => {
     const res = await sb.from('cohort_member').upsert({ cohort_id: c.id, member_id: m.id, fee_paid: paid, fee_paid_at: paid ? today : null });
     if (res.error) return res;
     if (paid && !hasBulk) {
-      return sb.from('fee_transaction').insert({ cohort_id: c.id, kind: 'income', category: 'fee', amount: c.fee_amount, occurred_on: today, memo: `회비 · ${m.name}`, member_id: m.id, recorded_by: state.me.id });
+      const ins = await sb.from('fee_transaction').insert({ cohort_id: c.id, kind: 'income', category: 'fee', amount: c.fee_amount, occurred_on: today, memo: `회비 · ${m.name}`, member_id: m.id, recorded_by: state.me.id }).select('id').single();
+      pushUndo(label, ins.error ? [] : [{ id: ins.data.id, row: null }], cmBefore);
+      return ins;
     }
-    if (!paid) return sb.from('fee_transaction').delete().eq('cohort_id', c.id).eq('member_id', m.id).eq('category', 'fee');
+    if (!paid) {
+      const del = await sb.from('fee_transaction').delete().eq('cohort_id', c.id).eq('member_id', m.id).eq('category', 'fee');
+      pushUndo(label, del.error ? [] : feeRows, cmBefore);
+      return del;
+    }
+    pushUndo(label, [], cmBefore);
   });
 }
 </script>
